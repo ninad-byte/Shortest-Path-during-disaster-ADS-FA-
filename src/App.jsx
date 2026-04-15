@@ -91,32 +91,34 @@ function App() {
     setEdges(prev => prev.map(edge => ({ ...edge, highlighted: false })));
   }, [currentView]);
 
-  // Toggle road block
   const handleToggleBlock = (e) => {
     e.preventDefault();
     if (!blockSource || !blockDest || blockSource === blockDest) return;
 
-    setEdges(prev => {
-      let edgeFound = false;
-      const updatedEdges = prev.map(edge => {
-        if ((edge.from === parseInt(blockSource) && edge.to === parseInt(blockDest)) ||
-            (edge.from === parseInt(blockDest) && edge.to === parseInt(blockSource))) {
-          edgeFound = true;
-          return { ...edge, blocked: !edge.blocked, highlighted: false }; // Clear highlight if blocking
-        }
-        return edge;
-      });
+    // Check if edge exists BEFORE state update to avoid React StrictMode crashes with alerts
+    const sourceInt = parseInt(blockSource);
+    const destInt = parseInt(blockDest);
+    
+    const edgeExists = edges.some(edge => 
+      (edge.from === sourceInt && edge.to === destInt) ||
+      (edge.from === destInt && edge.to === sourceInt)
+    );
 
-      if (!edgeFound) {
-        alert("No direct mapped road exists between these locations!");
-        return prev;
+    if (!edgeExists) {
+      alert("No direct mapped road exists between these locations!");
+      return;
+    }
+
+    setEdges(prev => prev.map(edge => {
+      if ((edge.from === sourceInt && edge.to === destInt) ||
+          (edge.from === destInt && edge.to === sourceInt)) {
+        return { ...edge, blocked: !edge.blocked, highlighted: false };
       }
-      return updatedEdges;
-    });
+      return { ...edge, highlighted: false }; // Clear highlights network-wide
+    }));
 
     // Reset path if a road was altered
     setPathResult(null);
-    setEdges(prev => prev.map(edge => ({ ...edge, highlighted: false })));
   };
 
   // Handle Distance Calc
